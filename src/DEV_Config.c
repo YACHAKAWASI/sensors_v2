@@ -1,11 +1,14 @@
-#include "actuator_motor/DEV_Config.h"
+#include "sensors_v2/DEV_Config.h"
 #include <unistd.h>
 #include <fcntl.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <termios.h>
+#include <sys/ioctl.h>
 
 static int      i2c_fd  = -1;      // /dev/i2c-1
 static uint8_t  i2c_addr = 0;      // Dirección esclavo I2C
+static int      uart_fd = -1;      // UART FD
 
 uint32_t fd;   // legado (compatibilidad con código previo; no se usa)
 int INT_PIN;   // declarado extern en el .h
@@ -295,6 +298,79 @@ int I2C_Read_Word(uint8_t Cmd)
     return ref;
 }
 
+/*********************** UART (tty*) ************************/
+
+int DEV_UART_Open(const char* device, int baudrate)
+{
+#if USE_UART_DEV
+    const char* dev = device && device[0] ? device : "/dev/ttyAMA0";
+    uart_fd = open(dev, O_RDWR | O_NOCTTY | O_NONBLOCK);
+    if (uart_fd < 0) {
+        perror("open(uart)");
+        // Fallback a /dev/ttyS0
+        uart_fd = open("/dev/ttyS0", O_RDWR | O_NOCTTY | O_NONBLOCK);
+        if (uart_fd < 0) { perror("open(uart fallback)"); return -1; }
+    }
+
+    struct termios2 tio;
+    if (ioctl(uart_fd, TCGETS2, &tio) == -1) {
+        perror("ioctl(TCGETS2)"); close(uart_fd); uart_fd = -1; return -1;
+    }
+    tio.c_cflag &= ~CBAUD;
+    tio.c_cflag |= BOTHER | CS8 | CLOCAL | CREAD;
+    tio.c_cflag &= ~(PARENB | CSTOPB);
+    tio.c_ispeed = baudrate;
+    tio.c_ospeed = baudrate;
+    tio.c_iflag = IGNPAR;
+    tio.c_oflag = 0;
+    tio.c_lflag = 0;
+    tio.c_cc[VTIME] = 0;
+    tio.c_cc[VMIN] = 0;
+    if (ioctl(uart_fd, TCSETS2, &tio) == -1) {
+        perror("ioctl(TCSETS2)"); close(uart_fd); uart_fd = -1; return -1;
+    }
+    return 0;
+#else
+    (void)device; (void)baudrate; return -1;
+#endif
+}
+
+int DEV_UART_ReadLine(char* buffer, int maxlen, int timeout_ms)
+{
+#if USE_UART_DEV
+    if (uart_fd < 0 || !buffer || maxlen <= 1) return -1;
+    int total = 0;
+    int elapsed = 0;
+    while (elapsed < timeout_ms && total < maxlen - 1) {
+        char c;
+        int n = read(uart_fd, &c, 1);
+        if (n == 1) {
+            if (c == '\n') break;
+            buffer[total++] = c;
+        } else if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+            usleep(1000);
+            elapsed += 1;
+        } else if (n == 0) {
+            usleep(1000);
+            elapsed += 1;
+        } else {
+            return -1;
+        }
+    }
+    buffer[total] = '\0';
+    return total > 0 ? total : -1;
+#else
+    (void)buffer; (void)maxlen; (void)timeout_ms; return -1;
+#endif
+}
+
+void DEV_UART_Close(void)
+{
+#if USE_UART_DEV
+    if (uart_fd >= 0) { close(uart_fd); uart_fd = -1; }
+#endif
+}
+
 /*********************** INIT / EXIT MÓDULO ************************/
 
 UBYTE DEV_ModuleInit(void)
@@ -334,6 +410,10 @@ void DEV_ModuleExit(void)
         gpiod_chip_close(g_chip);
         g_chip = NULL;
     }
+#endif
+
+#if USE_UART_DEV
+    DEV_UART_Close();
 #endif
 
 #if DEV_SPI && USE_SPIDEV_LIB

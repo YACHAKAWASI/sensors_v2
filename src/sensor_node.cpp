@@ -6,9 +6,9 @@
 #include <chrono>
 
 extern "C" {
-  #include "actuator_motor/DEV_Config.h"
-  #include "actuator_motor/sensor_driver.h"
-  #include "actuator_motor/pins.h"
+  #include "sensors_v2/DEV_Config.h"
+  #include "sensors_v2/sensor_driver.h"
+  #include "sensors_v2/pins.h"
 }
 
 class SensorNode : public rclcpp::Node {
@@ -25,12 +25,18 @@ public:
     declare_parameter<int>("read_interval_ms", 2000);
     declare_parameter<bool>("enable_dht22", true);
     declare_parameter<bool>("enable_bh1750", true);
+    declare_parameter<bool>("enable_hd38", true);
+    declare_parameter<std::string>("uart_device", "/dev/ttyAMA0");
+    declare_parameter<int>("uart_baudrate", 115200);
 
     get_parameter("dht22_pin", dht22_pin_);
     get_parameter("bh1750_addr", bh1750_addr_);
     get_parameter("read_interval_ms", read_interval_ms_);
     get_parameter("enable_dht22", enable_dht22_);
     get_parameter("enable_bh1750", enable_bh1750_);
+    get_parameter("enable_hd38", enable_hd38_);
+    get_parameter("uart_device", uart_device_);
+    get_parameter("uart_baudrate", uart_baudrate_);
 
     // Validar parámetros
     if (read_interval_ms_ < 1000) read_interval_ms_ = 1000; // Mínimo 1 segundo
@@ -52,6 +58,16 @@ public:
       }
     }
 
+    // Inicializar UART para HD38
+    if (enable_hd38_) {
+      if (DEV_UART_Open(uart_device_.c_str(), uart_baudrate_) != 0) {
+        RCLCPP_ERROR(get_logger(), "No se pudo abrir UART %s", uart_device_.c_str());
+        enable_hd38_ = false;
+      } else {
+        RCLCPP_INFO(get_logger(), "UART abierto en %s @ %d", uart_device_.c_str(), uart_baudrate_);
+      }
+    }
+
     if (enable_bh1750_) {
       if (BH1750_Init(bh1750_addr_) != 0) {
         RCLCPP_ERROR(get_logger(), "Error inicializando BH1750 en dirección 0x%02X", bh1750_addr_);
@@ -59,6 +75,10 @@ public:
       } else {
         RCLCPP_INFO(get_logger(), "BH1750 inicializado en dirección 0x%02X", bh1750_addr_);
       }
+    }
+    if (enable_hd38_) {
+      hd38_pub_ = create_publisher<std_msgs::msg::Float64>(
+        "hd38_value", rclcpp::QoS(10));
     }
 
     // Crear publishers
@@ -134,6 +154,22 @@ private:
         RCLCPP_WARN(get_logger(), "Error leyendo BH1750");
       }
     }
+
+    // Leer HD38 desde UART (ESP32 envía una línea con un número)
+    if (enable_hd38_) {
+      char line[64];
+      int n = DEV_UART_ReadLine(line, sizeof(line), 50);
+      if (n > 0) {
+        char *endptr = nullptr;
+        double value = strtod(line, &endptr);
+        if (endptr != line) {
+          std_msgs::msg::Float64 msg;
+          msg.data = value;
+          hd38_pub_->publish(msg);
+          RCLCPP_DEBUG(get_logger(), "HD38: %.3f", value);
+        }
+      }
+    }
   }
 
   // Parámetros
@@ -142,11 +178,15 @@ private:
   int read_interval_ms_;
   bool enable_dht22_;
   bool enable_bh1750_;
+  bool enable_hd38_;
+  std::string uart_device_;
+  int uart_baudrate_;
 
   // Publishers
   rclcpp::Publisher<sensor_msgs::msg::Temperature>::SharedPtr temp_pub_;
   rclcpp::Publisher<sensor_msgs::msg::RelativeHumidity>::SharedPtr humidity_pub_;
   rclcpp::Publisher<sensor_msgs::msg::Illuminance>::SharedPtr illuminance_pub_;
+  rclcpp::Publisher<std_msgs::msg::Float64>::SharedPtr hd38_pub_;
 
   // Timer
   rclcpp::TimerBase::SharedPtr timer_;

@@ -1,7 +1,7 @@
 #ifndef _SENSOR_DRIVER_H_
 #define _SENSOR_DRIVER_H_
 
-#include "actuator_motor/DEV_Config.h"
+#include "sensors_v2/DEV_Config.h"
 #include <stdint.h>
 
 #ifdef __cplusplus

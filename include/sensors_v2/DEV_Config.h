@@ -15,6 +15,8 @@
 #define USE_GPIOD_LIB    1     // GPIO con libgpiod v2
 #define USE_I2CDEV_LIB   1     // I2C con /dev/i2c-* (linux/i2c-dev.h)
 #define USE_SPIDEV_LIB   0     // SPI con /dev/spidev* (linux/spi/spidev.h)
+// UART
+#define USE_UART_DEV     1     // UART con /dev/tty*
 
 // ======================= INCLUDES DEL SISTEMA ========================
 #include <stdint.h>
@@ -89,6 +91,11 @@ void DEV_Delay_ms(UDOUBLE xms);
 // SPI (si lo usas)
 void DEV_SPI_WriteByte(UBYTE Value);
 void DEV_SPI_Write_nByte(uint8_t *pData, uint32_t Len);
+
+// UART (ESP32 -> RPi)
+int  DEV_UART_Open(const char* device, int baudrate);
+int  DEV_UART_ReadLine(char* buffer, int maxlen, int timeout_ms);
+void DEV_UART_Close(void);
 
 #ifdef __cplusplus
 }

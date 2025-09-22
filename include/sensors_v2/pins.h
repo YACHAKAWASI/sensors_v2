@@ -9,6 +9,10 @@
 /* Sensor BH1750 (Luminosidad) - I2C */
 // No necesita pines GPIO específicos, usa I2C (SDA=2, SCL=3)
 
+/* UART para ESP32 (HD38) */
+// Conexión recomendada: RPi UART0 (GPIO14 TX, GPIO15 RX)
+// Asegura nivel 3.3V y GND común.
+
 /* GPIOs evitados según restricciones:
  * 5, 6, 13, 16, 19, 20, 21, 23, 24, 25, 26, 27
  */

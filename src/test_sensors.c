@@ -1,6 +1,6 @@
-#include "actuator_motor/DEV_Config.h"
-#include "actuator_motor/sensor_driver.h"
-#include "actuator_motor/pins.h"
+#include "sensors_v2/DEV_Config.h"
+#include "sensors_v2/sensor_driver.h"
+#include "sensors_v2/pins.h"
 #include <stdio.h>
 #include <unistd.h>
 
@@ -67,6 +67,16 @@ int main() {
   // Limpiar recursos
   Sensors_Cleanup();
   DEV_ModuleExit();
+
+  // Prueba UART (opcional): leer una línea si hay datos
+  if (DEV_UART_Open("/dev/ttyAMA0", 115200) == 0) {
+    char buf[64];
+    int n = DEV_UART_ReadLine(buf, sizeof(buf), 100);
+    if (n > 0) {
+      printf("UART línea: %s\n", buf);
+    }
+    DEV_UART_Close();
+  }
 
   printf("Recursos liberados. Saliendo...\n");
   return 0;

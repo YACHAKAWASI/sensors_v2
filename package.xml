@@ -1,9 +1,9 @@
 <?xml version="1.0"?>
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
-  <name>sensors_v1</name>
+  <name>sensors_v2</name>
   <version>0.0.0</version>
-  <description>Lectura de sensores DHT22 y BH1750 en Raspberry Pi 5 (libgpiod + i2c-dev) con nodo ROS 2.</description>
+  <description>Lectura de sensores DHT22, BH1750 y HD38 (vía ESP32->UART) en Raspberry Pi 5 (libgpiod + i2c-dev + UART) con nodo ROS 2.</description>
   <maintainer email="pi@todo.todo">pi</maintainer>
   <license>MIT</license>
 

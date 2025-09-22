@@ -306,10 +306,7 @@ UBYTE DEV_ModuleInit(void)
     }
 #endif
 
-#if USE_I2CDEV_LIB
-    // Dirección por defecto según tu código original
-    DEV_I2C_Init(0x29);
-#endif
+// Nota: La inicialización I2C se realiza en cada driver específico (p.ej., BH1750_Init)
 
     GPIO_Config();
     return 0;

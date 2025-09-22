@@ -12,7 +12,7 @@
 #define USE_DEBUG 0  // Variable de control: 0 = debug deshabilitado, 1 = debug habilitado
 
 // ===== MACRO CONDICIONAL PARA MENSAJES DE DEBUG =====
-#if UggSE_DEBUG  // Si USE_DEBUG está habilitado (valor 1)
+#if USE_DEBUG  // Si USE_DEBUG está habilitado (valor 1)
 	#define DEBUG(__info,...) printf("Debug : " __info,##__VA_ARGS__)  // Macro para imprimir mensajes de debug con prefijo
 #else  // Si USE_DEBUG está deshabilitado (valor 0)
 	#define DEBUG(__info,...)  // Macro vacía que no hace nada (optimización del compilador)

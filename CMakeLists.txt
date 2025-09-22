@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(actuator_motor LANGUAGES C CXX)
+project(sensors_v1 LANGUAGES C CXX)
 
 # ==== Estándares y flags ====
 set(CMAKE_C_STANDARD 99)
@@ -12,7 +12,7 @@ add_compile_options(-Wall -Wextra -Wno-unused-parameter -fPIC)
 # ==== ROS 2 ====
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
-find_package(geometry_msgs REQUIRED)
+find_package(sensor_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
 
 # ==== Backends (Pi 5: sin WiringPi) ====
@@ -31,29 +31,29 @@ add_compile_definitions(
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include)
 
 # ==== Librería de hardware ====
-add_library(motor_hardware SHARED
+add_library(sensor_hardware SHARED
   src/DEV_Config.c
-  src/motor_driver.c
+  src/sensor_driver.c
 )
-target_include_directories(motor_hardware
+target_include_directories(sensor_hardware
   PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:include>
 )
-# Enlace a libgpiod y pthread (pthread se usa si activas PWM software)
-target_link_libraries(motor_hardware gpiod pthread)
+# Enlace a libgpiod y math (para funciones matemáticas en sensores)
+target_link_libraries(sensor_hardware gpiod m)
 
 # ==== Ejecutable de prueba ====
-add_executable(test_motor src/test_motor.c)
-target_link_libraries(test_motor motor_hardware)  # firma plain
+add_executable(test_sensors src/test_sensors.c)
+target_link_libraries(test_sensors sensor_hardware)  # firma plain
 
 # ==== Nodo ROS 2 ====
-add_executable(motor_node src/motor_node.cpp)
-target_link_libraries(motor_node motor_hardware)  # firma plain
-ament_target_dependencies(motor_node rclcpp geometry_msgs std_msgs)
+add_executable(sensor_node src/sensor_node.cpp)
+target_link_libraries(sensor_node sensor_hardware)  # firma plain
+ament_target_dependencies(sensor_node rclcpp sensor_msgs std_msgs)
 
 # ==== Instalación ====
-install(TARGETS motor_hardware test_motor motor_node
+install(TARGETS sensor_hardware test_sensors sensor_node
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib
   RUNTIME DESTINATION lib/${PROJECT_NAME}
@@ -61,5 +61,5 @@ install(TARGETS motor_hardware test_motor motor_node
 install(DIRECTORY include/ DESTINATION include)
 
 ament_export_include_directories(include)
-ament_export_libraries(motor_hardware)
+ament_export_libraries(sensor_hardware)
 ament_package()
